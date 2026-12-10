@@ -1358,38 +1358,44 @@ if (xfa.host.name=="Acrobat"){
                <?templateDesigner decodeMethod 3?></barcode>
          </ui>
          <calculate>
-            <script contentType="application/x-javascript"> //console.println("calcin bc");
+            <script contentType="application/x-javascript">function escapeBarcodeName(value) {
+	var text = value == null ? "" : String(value);
+	var out = "";
+	for (var c = 0; c &lt; text.length; c++) {
+		var ch = text.charAt(c);
+		if (ch === "\\" || ch === "\"" || ch === ":" || ch === ";" || ch === "!") {
+			out += "\\" + ch;
+		} else {
+			out += ch;
+		}
+	}
+	return out;
+}
 var oContests = xfa.resolveNodes("#subform.Ballot.Election.Contest[*]");
 var numContests = oContests.length;
-//console.println("calcin bc" + numContests);
 var values = "";
-var contests = new Array();
 var delimiter = ":";
 var seldelimiter = ";";
 for (var i = 0; i &lt; numContests; i++) {
     values += oContests.item(i).RaceCode.rawValue + delimiter;
-    //get all named selections
-    var oChoices =  oContests.item(i).resolveNodes("BallotChoices.Candidate[*]");
+    var oChoices = oContests.item(i).resolveNodes("BallotChoices.Candidate[*]");
     var numChoices = oChoices.length;
-    for (var j = 0; j &lt; numChoices; j++) {
+    var j;
+    for (j = 0; j &lt; numChoices; j++) {
     	if (oChoices.item(j).Selected.rawValue === "true") {
   		  values += oChoices.item(j).Code.rawValue + seldelimiter;
-  		//  console.println(oChoices.item(j).Name.rawValue + "true");
     	}
-    }  
-    //if there are any write-ins, write them out
-    oChoices =  oContests.item(i).resolveNodes("BallotChoices.WriteIn[*]");
+    }
+    oChoices = oContests.item(i).resolveNodes("BallotChoices.WriteIn[*]");
     numChoices = oChoices.length;
     for (j = 0; j &lt; numChoices; j++) {
   	  if (oChoices.item(j).Selected.rawValue === "true") {
-  	      values += "\"" + oChoices.item(i).Name.rawValue + "\"" + seldelimiter;
-  	//	  console.println(oChoices.item(j).Name.rawValue + "true");  		
+  	      var writeInName = oChoices.item(j).Name ? oChoices.item(j).Name.rawValue : "";
+  	      var writeInCode = oChoices.item(j).Code &amp;&amp; oChoices.item(j).Code.rawValue ? oChoices.item(j).Code.rawValue + seldelimiter : "";
+  	      values += writeInCode + "\"" + escapeBarcodeName(writeInName) + "\"" + seldelimiter;
   	  }
-    }     
+    }
 }
-//console.println("valing");
-//debugger;
-console.println(values);
 this.rawValue = values;
 </script>
          </calculate>
