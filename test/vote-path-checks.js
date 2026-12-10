@@ -73,6 +73,14 @@ function contest(raceCode, groups) {
   };
 }
 
+test("sample ballots validate against the shipped schemas", () => {
+  const schema410 = read("xsd/410-ballots-v7-0.xsd");
+  assert.equal(schema410.includes('name="Id" fixed="410" use="required"'), true);
+  assert.equal(read("xml/Nov14-HR-RBM.xml").includes('<EML Id="410"'), true);
+  execFileSync("xmllint", ["--noout", "--schema", "xsd/410-ballots-v7-0.xsd", "xml/Nov14-EML-410.xml"], { cwd: root });
+  execFileSync("xmllint", ["--noout", "--schema", "xsd/hr-rbm.xsd", "xml/Nov14-HR-RBM.xml"], { cwd: root });
+});
+
 test("write-in barcode uses the tested selection and escapes delimiters", () => {
   const { encodeSelections, escapeBarcodeName } = loadEncoder();
   assert.equal(escapeBarcodeName('A"B;C:D!E\\F'), 'A\\"B\\;C\\:D\\!E\\\\F');

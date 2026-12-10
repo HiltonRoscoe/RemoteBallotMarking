@@ -396,20 +396,19 @@ NameSuffixTextDefinition</xsd:documentation>
     </xsd:sequence>
   </xsd:complexType>
 
-  <xsd:complexType name="NameElement">
+  <xsd:complexType name="NameElement" mixed="true">
     <!-- Element with 1 attributes.-->
     <xsd:annotation>
-      <xsd:documentation>The name of an entity or person expressed as a simple text string without any structure embedding.</xsd:documentation>
+      <xsd:documentation>The name of an entity or person. Plain text remains valid, and XHTML element content used by the ballot form is also allowed.</xsd:documentation>
     </xsd:annotation>
-    <xsd:simpleContent>
-      <xsd:extension base="xsd:token">
-        <xsd:attribute name="ElementType" type="xsd:token" id="ciq1415e9" use="required">
-          <xsd:annotation>
-            <xsd:documentation>Denotes the formal designation type of the name element such as school, council, public works, hospital.</xsd:documentation>
-          </xsd:annotation>
-        </xsd:attribute>
-      </xsd:extension>
-    </xsd:simpleContent>
+    <xsd:sequence>
+      <xsd:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+    </xsd:sequence>
+    <xsd:attribute name="ElementType" type="xsd:token" id="ciq1415e9" use="required">
+      <xsd:annotation>
+        <xsd:documentation>Denotes the formal designation type of the name element such as school, council, public works, hospital.</xsd:documentation>
+      </xsd:annotation>
+    </xsd:attribute>
   </xsd:complexType>
 
   <xsd:complexType name="SubDivisionName">

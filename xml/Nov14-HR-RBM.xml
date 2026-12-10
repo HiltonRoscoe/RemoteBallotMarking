@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RBM xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="../xsd/hr-rbm.xsd">
-	<EML xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ts="urn:oasis:names:tc:evs:schema:eml:ts" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:al="urn:oasis:names:tc:ciq:xal:4" xmlns:nl="urn:oasis:names:tc:ciq:xnl:4" SchemaVersion="7.0">
+	<EML Id="410" xmlns="urn:oasis:names:tc:evs:schema:eml" xmlns:ts="urn:oasis:names:tc:evs:schema:eml:ts" xmlns:ds="http://www.w3.org/2000/09/xmldsig#" xmlns:al="urn:oasis:names:tc:ciq:xal:4" xmlns:nl="urn:oasis:names:tc:ciq:xnl:4" SchemaVersion="7.0">
 		<!-- this stuff up-front is the stuff that identifies what kind of EML message and how to handle it -->
 		<EMLHeader>
 			<TransactionId>410</TransactionId>
