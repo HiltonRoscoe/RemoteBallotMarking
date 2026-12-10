@@ -361,6 +361,32 @@ test("overvote protection caps selections and keeps the previous value on the ed
   assert.equal(read("xdp/reference_implementation.xdp").includes("previouslyCheckedValue"), false);
 });
 
+test("HowToVote bindings test the contest Messages sibling", () => {
+  const files = [
+    "xdp/fragments/Contest.xdp",
+    "xdp/basic.xdp",
+    "xdp/fragments/RCVContest.xdp",
+    "xdp/reference_implementation.xdp",
+  ];
+  for (const rel of files) {
+    const refs = [];
+    const re = /ref="([^"]*HowToVote[^"]*)"/g;
+    let match;
+    const xml = read(rel);
+    while ((match = re.exec(xml))) refs.push(match[1]);
+    assert.ok(refs.length > 0, rel);
+    const siblingTests = refs.filter((ref) => ref.includes("Messages"));
+    assert.ok(siblingTests.length > 0, rel);
+    for (const ref of siblingTests) {
+      assert.equal(ref.includes("Exists(Messages)"), false, `${rel} ${ref}`);
+      assert.equal(ref.includes("Exists(../Messages)"), true, `${rel} ${ref}`);
+    }
+  }
+  const contest = read("xdp/fragments/Contest.xdp");
+  assert.equal(contest.includes('$.HowToVote.[Exists($) and Exists(../Messages)]'), true);
+  assert.equal(contest.includes('$.HowToVote.[Exists($) and not Exists(../Messages)]'), true);
+});
+
 test("reference barcode script indexes the tested write-in and escapes the name", () => {
   const xml = read("xdp/reference_implementation.xdp");
   const barcode = scriptBodies(xml).find((script) => script.includes("function escapeBarcodeName") && script.includes("BallotChoices.WriteIn"));

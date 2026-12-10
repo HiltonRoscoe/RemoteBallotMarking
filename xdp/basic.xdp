@@ -530,7 +530,7 @@ else {
                               <color value="192,192,192"/>
                            </fill>
                         </border>
-                        <bind match="dataRef" ref="$.HowToVote.[HasValue($.Message) and not Exists(Messages)]"/>
+                        <bind match="dataRef" ref="$.HowToVote.[HasValue($.Message) and not Exists(../Messages)]"/>
                         <keep intact="contentArea" next="contentArea"/>
                         <?templateDesigner expand 1?></subform>
                      <?templateDesigner EditByExpression true?>
