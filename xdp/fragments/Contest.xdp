@@ -35,6 +35,12 @@
                <exData contentType="text/html"/>
             </value>
          </field>
+         <field name="MinVotes" presence="hidden" access="readOnly">
+            <ui>
+               <textEdit/>
+            </ui>
+            <bind match="dataRef" ref="$.MinVotes"/>
+         </field>
          <field name="UndervoteHelper" w="62mm" h="9mm" id="floatingField_coUndervoteHelper" presence="hidden" access="readOnly">
             <ui>
                <textEdit/>
@@ -286,6 +292,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpre
 * then the most recent selection will be unselected
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpression;
 </script>
                      </event>
@@ -411,6 +418,7 @@ this.caption.value.exData.loadXML(defaultText.toXMLString(), false, true);
 * then the most recent selection will be unselected
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpression;
 </script>
                      </event>
@@ -422,6 +430,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpre
 * then the most recent selection will be unselected
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpression;
 
 </script>
@@ -570,6 +579,7 @@ this.caption.value.exData.loadXML(defaultText.toXMLString(), false, true);
 * then the most recent selection will be unselected
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("ReferendumOption").somExpression;
 </script>
                      </event>
@@ -592,6 +602,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("ReferendumOption").s
 * then the most recent selection will be unselected
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("ReferendumOption").somExpression;
 </script>
                      </event>
@@ -688,7 +699,11 @@ if(!(typeof allowOvervotes !== 'undefined' &amp;&amp; allowOvervotes.value === "
 * @reference SelectionManager script object
 */ 
 var max = this.resolveNode("MaxSelections").rawValue;
-SelectionManager.setMinAndMax(this, 1 /* min */, max /* max */);
+var minNode = this.resolveNode("MinVotes");
+var min = 0;
+if (minNode != null &amp;&amp; minNode.rawValue != null &amp;&amp; String(minNode.rawValue) !== "")
+	min = minNode.rawValue;
+SelectionManager.setMinAndMax(this, min, max);
 </script>
             </event>
             <subform y="17.794mm" layout="tb" name="WriteIn">
@@ -720,6 +735,8 @@ SelectionManager.setMinAndMax(this, 1 /* min */, max /* max */);
                         <event activity="change" name="event__change">
                            <script contentType="application/x-javascript">// we want to automatically select the oval when the voter types in
 // the write-in area. Therefore we must set these values ourselves.
+SelectionManager.rememberPreviousValue(this);
+SelectionManager.rememberPreviousValue(this.resolveNode("Selected"));
 this.resolveNode("Selected").rawValue = "true";
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpression;
 </script>
@@ -755,6 +772,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpress
 * @reference WriteIn to be attached
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpression;
 </script>
                         </event>
@@ -779,6 +797,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpress
 * @reference WriteIn to be attached
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpression;
 </script>
                         </event>

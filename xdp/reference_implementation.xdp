@@ -302,6 +302,12 @@ else {
                            <exData contentType="text/html"/>
                         </value>
                      </field>
+                     <field name="MinVotes" presence="hidden" access="readOnly">
+                        <ui>
+                           <textEdit/>
+                        </ui>
+                        <bind match="dataRef" ref="$.MinVotes"/>
+                     </field>
                      <field name="Instruction" id="floatingField011736" presence="hidden" access="readOnly" usehref=".\stylesheets\RbmStyleSheet.xfs#som($template.#subform.designer__stylesheet.FormattedFloatingField)">
                         <ui>
                            <textEdit allowRichText="1"/>
@@ -552,6 +558,7 @@ this.caption.value.exData.loadXML(defaultText.toXMLString(), false, true);
 * then the most recent selection will be unselected
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpression;
 </script>
                               </event>
@@ -584,7 +591,11 @@ SelectionManager.makeExclusive(this);
 * @reference SelectionManager script object
 */ 
 var max = this.resolveNode("MaxSelections").rawValue;
-SelectionManager.setMinAndMax(this, 1 /* min */, max /* max */);
+var minNode = this.resolveNode("MinVotes");
+var min = 0;
+if (minNode != null &amp;&amp; minNode.rawValue != null &amp;&amp; String(minNode.rawValue) !== "")
+	min = minNode.rawValue;
+SelectionManager.setMinAndMax(this, min, max);
 </script>
                         </event>
                         <subform y="17.794mm" layout="tb" name="WriteIn">
@@ -643,6 +654,7 @@ SelectionManager.setMinAndMax(this, 1 /* min */, max /* max */);
 * @reference WriteIn to be attached
 * @reference SelectionManager script object
 */ 
+SelectionManager.rememberPreviousValue(this);
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpression;
 </script>
                                  </event>
@@ -1060,7 +1072,7 @@ var obj = {
 "vMinSelected": {"value": 0},
 "vMaxSelected": {"value": 1},
 "nodes": this.resolveNodes("CandidateChoices.#subform[*]." + fieldName + "[*]"),
-"resolveNode": this.resolveNode("rcvTable").resolveNode
+"resolveNode": function() { return null; }
 };	
 SelectionManager.makeExclusive(obj);
 </script>
@@ -1107,6 +1119,8 @@ SelectionManager.makeExclusive(obj);
                                        <event activity="mouseDown" name="event__mouseDown">
                                           <script contentType="application/x-javascript">// we want to automatically select the oval when the voter clicks on
 // the write-in area. Therefore we must set these values ourselves.
+SelectionManager.rememberPreviousValue(this);
+SelectionManager.rememberPreviousValue(this.resolveNode("Selected"));
 this.resolveNode("Selected").rawValue = "true";
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpression;
 </script>
@@ -1114,6 +1128,8 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpress
                                        <event activity="change" name="event__change">
                                           <script contentType="application/x-javascript">// we want to automatically select the oval when the voter types in
 // the write-in area. Therefore we must set these values ourselves.
+SelectionManager.rememberPreviousValue(this);
+SelectionManager.rememberPreviousValue(this.resolveNode("Selected"));
 this.resolveNode("Selected").rawValue = "true";
 SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpression;
 </script>
@@ -1248,7 +1264,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.somExpression;
 if (xfa.event.target.className == "field") {
 SelectionManager.mostRecentlyCheckedSOM = xfa.event.target.somExpression;
 // this IS the old value, after this event fires, it will have changed.
-SelectionManager.previouslyCheckedValue = xfa.event.target.rawValue;
+SelectionManager.rememberPreviousValue(xfa.event.target);
 }
 </script>
                            </event>
@@ -1296,7 +1312,6 @@ if (xfa.host.validationsEnabled === false) {
 }
 xfa.form.execValidate();
 SetFocusOnFirstFailedField.DoSetFocusOnFirstFailedField(xfa.form.EML);
-xfa.host.validationsEnabled = false;
 </script>
                </event>
             </field>
@@ -1441,10 +1456,7 @@ ColorSubformsValidation.DoColorSubforms(xfa.event.target);
 * @reference XFAUtil script object
 */ 
 console.clear();
-//consider this a hack; it needs to be removed
-//before production. It keeps the validators
-//from firing prematurely
-xfa.host.validationsEnabled = false;
+// Validations stay enabled, matching review.xdp and Ballot.xdp.
 
 var i, output = "";
 

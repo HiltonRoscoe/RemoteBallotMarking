@@ -176,6 +176,191 @@ test("selection calculates assign this.rawValue for FPP, IRV, referendum, and wr
   }
 });
 
+function variableStore(owner) {
+  const items = [];
+  return {
+    nodes: {
+      namedItem(name) {
+        for (let i = 0; i < items.length; i++) {
+          if (items[i].name === name) return items[i];
+        }
+        return null;
+      },
+      append(node) {
+        items.push(node);
+        if (owner) owner[node.name] = node;
+      },
+    },
+  };
+}
+
+function checkbox(som, value) {
+  const field = {
+    className: "field",
+    somExpression: som,
+    name: som,
+    presence: "visible",
+    mandatory: "disabled",
+    ui: { oneOfChild: { className: "checkButton" } },
+    _raw: value,
+    selectedIndex: value === "" || value == null ? 1 : 0,
+  };
+  field.variables = variableStore(field);
+  field.dataNode = {
+    set isNull(flag) {
+      if (flag) {
+        field._raw = null;
+        field.selectedIndex = -1;
+      }
+    },
+    get isNull() {
+      return field._raw == null;
+    },
+  };
+  Object.defineProperty(field, "rawValue", {
+    get() {
+      return field._raw;
+    },
+    set(next) {
+      field._raw = next;
+      field.selectedIndex = next === "" || next == null ? 1 : 0;
+    },
+  });
+  return field;
+}
+
+function textField(value) {
+  const field = {
+    className: "field",
+    presence: "visible",
+    ui: { oneOfChild: { className: "textEdit" } },
+    rawValue: value,
+  };
+  field.variables = variableStore(field);
+  field.dataNode = {
+    set isNull(flag) {
+      if (flag) field.rawValue = null;
+    },
+    get isNull() {
+      return field.rawValue == null;
+    },
+  };
+  return field;
+}
+
+function childList(items) {
+  return {
+    length: items.length,
+    item(index) {
+      return items[index];
+    },
+  };
+}
+
+function exclusionGroup(children, min, max, resolveNode) {
+  return {
+    className: "subform",
+    nodes: childList(children),
+    vMinSelected: { value: min },
+    vMaxSelected: { value: max },
+    resolveNode: resolveNode || (() => null),
+  };
+}
+
+function loadSelectionManager() {
+  const body = scriptBodies(read("xdp/fragments/SelectionManager.xdp")).find((script) => script.includes("function makeExclusive"));
+  assert.ok(body);
+  const messages = [];
+  const xfa = {
+    host: {
+      messageBox(text) {
+        messages.push(text);
+      },
+    },
+    form: {
+      createNode(typeName, name) {
+        return { name, typeName, value: null };
+      },
+    },
+  };
+  const api = new Function(
+    "xfa",
+    `${body}\nreturn { setMinAndMax, rememberPreviousValue, takePreviousValue, makeExclusive, setRecent(som) { mostRecentlyCheckedSOM = som; } };`
+  )(xfa);
+  api.messages = messages;
+  return api;
+}
+
+test("overvote protection caps selections and keeps the previous value on the edited field", () => {
+  const manager = loadSelectionManager();
+  const first = checkbox("first", "true");
+  const second = checkbox("second", "true");
+  const third = checkbox("third", "true");
+  const helper = { rawValue: "" };
+  manager.makeExclusive(exclusionGroup([first, second, third], 0, 1, () => helper));
+  assert.equal(first.selectedIndex, 0);
+  assert.equal(second.rawValue, null);
+  assert.equal(third.rawValue, null);
+  assert.equal(manager.messages.some((text) => text.includes("extra choices")), true);
+  assert.equal(helper.rawValue, " ");
+
+  const edited = checkbox("edited", "2");
+  manager.rememberPreviousValue(edited);
+  edited.rawValue = "9";
+  manager.rememberPreviousValue(edited);
+  assert.equal(edited.vPreviousValue.value, "2");
+  const other = checkbox("other", "true");
+  manager.setRecent("edited");
+  manager.makeExclusive(exclusionGroup([edited, other], 0, 1, () => helper));
+  assert.equal(edited.rawValue, "2");
+  assert.equal(other.rawValue, null);
+  assert.notEqual(other.rawValue, "2");
+
+  const open = checkbox("open", "");
+  const undervote = { rawValue: "" };
+  manager.makeExclusive(exclusionGroup([open], 0, 3, () => undervote));
+  assert.equal(open.mandatory, "disabled");
+  assert.equal(undervote.rawValue, "You can choose 3 more.");
+  manager.makeExclusive(exclusionGroup([open], 1, 3, () => undervote));
+  assert.equal(open.mandatory, "warning");
+  assert.equal(undervote.rawValue, "You can choose 3 more.");
+
+  const name = textField("Pat");
+  const oval = checkbox("write-in", "true");
+  const writeIn = {
+    className: "subform",
+    somExpression: "WriteIn",
+    nodes: childList([name, oval]),
+  };
+  manager.makeExclusive(exclusionGroup([writeIn], 0, 0, () => null));
+  assert.equal(name.rawValue, null);
+  assert.equal(oval.rawValue, null);
+
+  const limits = { variables: null };
+  limits.variables = variableStore(limits);
+  manager.setMinAndMax(limits, "nope", "2");
+  assert.equal(limits.vMinSelected.value, 0);
+  assert.equal(limits.vMaxSelected.value, 2);
+
+  const broken = exclusionGroup([checkbox("a", "true"), checkbox("b", "true")], 0, 1, () => {
+    throw new Error("detached resolveNode");
+  });
+  assert.doesNotThrow(() => manager.makeExclusive(broken));
+
+  for (const rel of [
+    "xdp/fragments/Contest.xdp",
+    "xdp/basic.xdp",
+    "xdp/reference_implementation.xdp",
+  ]) {
+    assert.equal(read(rel).includes('name="MinVotes"'), true, rel);
+    assert.equal(read(rel).includes("setMinAndMax(this, 1"), false, rel);
+  }
+  assert.equal(/xfa\.host\.validationsEnabled\s*=\s*false/.test(read("xdp/reference_implementation.xdp")), false);
+  assert.equal(read("xdp/fragments/Ballot.xdp").includes("SelectionManager.xdp"), true);
+  assert.equal(read("xdp/basic.xdp").includes("js/selectionManager.js"), false);
+  assert.equal(read("xdp/reference_implementation.xdp").includes("previouslyCheckedValue"), false);
+});
+
 test("reference barcode script indexes the tested write-in and escapes the name", () => {
   const xml = read("xdp/reference_implementation.xdp");
   const barcode = scriptBodies(xml).find((script) => script.includes("function escapeBarcodeName") && script.includes("BallotChoices.WriteIn"));
