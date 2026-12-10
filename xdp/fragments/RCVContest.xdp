@@ -36,7 +36,7 @@
                <exData contentType="text/html"/>
             </value>
             <calculate>
-               <script contentType="application/x-javascript">this.resolveNodes("BallotChoices.rcvTable.CandidateChoices.#subform[*]").length-1
+               <script contentType="application/x-javascript">this.rawValue = this.resolveNodes("BallotChoices.rcvTable.CandidateChoices.#subform[*]").length - 1;
 
 </script>
             </calculate>

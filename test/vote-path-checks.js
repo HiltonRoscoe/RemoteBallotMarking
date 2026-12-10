@@ -100,6 +100,74 @@ test("write-in barcode uses the tested selection and escapes delimiters", () => 
   assert.equal(encoded.includes("First"), true);
 });
 
+function calculates(rel) {
+  const xml = read(rel);
+  const found = [];
+  const re = /<calculate>\s*<script\b[^>]*>([\s\S]*?)<\/script>/g;
+  let match;
+  while ((match = re.exec(xml))) {
+    found.push(unescapeXml(match[1]).replace(/<\?[\s\S]*?\?>/g, ""));
+  }
+  return found;
+}
+
+function runCalculate(source, resolveNode, resolveNodes) {
+  const host = {
+    rawValue: undefined,
+    resolveNode,
+    resolveNodes,
+  };
+  const run = new Function(source);
+  run.call(host);
+  return host.rawValue;
+}
+
+test("selection calculates assign this.rawValue for FPP, IRV, referendum, and write-in", () => {
+  const contest = calculates("xdp/fragments/Contest.xdp");
+  const bySource = {
+    RaceCode: contest.filter((script) => script.includes('resolveNode("RaceCode")')),
+    Code: contest.filter((script) => script.includes('resolveNode("Code")')),
+    PartyId: contest.filter((script) => script.includes('resolveNode("PartyId")') && script.includes("this.rawValue")),
+  };
+  assert.equal(bySource.RaceCode.length, 4, "candidate, party, referendum, and write-in race codes");
+  assert.equal(bySource.Code.length, 3, "candidate, referendum, and write-in selection codes");
+  assert.equal(bySource.PartyId.length, 1, "party selection code");
+  for (const script of [...bySource.RaceCode, ...bySource.Code, ...bySource.PartyId]) {
+    assert.equal(script.trim().startsWith("this.rawValue ="), true, script);
+  }
+
+  const values = { RaceCode: "RACE", Code: "OPT", PartyId: "DEM" };
+  const resolveNode = (name) => ({ rawValue: values[name] });
+  assert.equal(runCalculate(bySource.RaceCode[0], resolveNode), "RACE");
+  assert.equal(runCalculate(bySource.Code[0], resolveNode), "OPT");
+  assert.equal(runCalculate(bySource.PartyId[0], resolveNode), "DEM");
+
+  const ccd = calculates("xdp/fragments/CCDRCVContest.xdp");
+  const maxSelections = ccd.find((script) => script.includes("BallotChoices[*].Candidate"));
+  const rankHelper = ccd.find((script) => script.includes("ordinalSuffix"));
+  const irvCode = ccd.find((script) => script.includes('resolveNode("Code")'));
+  assert.ok(maxSelections && rankHelper && irvCode);
+  assert.equal(
+    runCalculate(maxSelections, resolveNode, () => ({ length: 4 })),
+    4
+  );
+  assert.equal(runCalculate(irvCode, resolveNode), "OPT");
+  const ranked = runCalculate(rankHelper, resolveNode, (expr) => {
+    if (expr.includes("$ > 0") || expr.includes("$ >= 1")) return { length: 1 };
+    return { length: 3 };
+  });
+  assert.equal(ranked, "Select your 2nd choice");
+
+  for (const rel of ["xdp/fragments/RCVContest.xdp", "xdp/reference_implementation.xdp"]) {
+    const matrixMax = calculates(rel).find((script) => script.includes("CandidateChoices"));
+    assert.ok(matrixMax, rel);
+    assert.equal(
+      runCalculate(matrixMax, resolveNode, () => ({ length: 6 })),
+      5
+    );
+  }
+});
+
 test("reference barcode script indexes the tested write-in and escapes the name", () => {
   const xml = read("xdp/reference_implementation.xdp");
   const barcode = scriptBodies(xml).find((script) => script.includes("function escapeBarcodeName") && script.includes("BallotChoices.WriteIn"));

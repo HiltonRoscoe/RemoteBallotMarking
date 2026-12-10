@@ -304,7 +304,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpre
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionRaceCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("RaceCode").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("RaceCode").rawValue;
 
 </script>
                      </calculate>
@@ -323,7 +323,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpre
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("PartyId").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("PartyId").rawValue;
 
 </script>
                      </calculate>
@@ -453,7 +453,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpre
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionRaceCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("RaceCode").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("RaceCode").rawValue;
 
 </script>
                      </calculate>
@@ -472,7 +472,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("Candidate").somExpre
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("Code").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("Code").rawValue;
 
 </script>
                      </calculate>
@@ -610,7 +610,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("ReferendumOption").s
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionRaceCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("RaceCode").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("RaceCode").rawValue;
 
 </script>
                      </calculate>
@@ -629,7 +629,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("ReferendumOption").s
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("Code").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("Code").rawValue;
 
 </script>
                      </calculate>
@@ -797,7 +797,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpress
                         <para vAlign="middle"/>
                         <bind match="dataRef" ref="$.SelectionRaceCode"/>
                         <calculate>
-                           <script contentType="application/x-javascript">this.resolveNode("RaceCode").rawValue;
+                           <script contentType="application/x-javascript">this.rawValue = this.resolveNode("RaceCode").rawValue;
 
 </script>
                         </calculate>
@@ -816,7 +816,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.resolveNode("WriteIn").somExpress
                         <para vAlign="middle"/>
                         <bind match="dataRef" ref="$.SelectionCode"/>
                         <calculate>
-                           <script contentType="application/x-javascript">this.resolveNode("Code").rawValue;
+                           <script contentType="application/x-javascript">this.rawValue = this.resolveNode("Code").rawValue;
 
 </script>
                         </calculate>
