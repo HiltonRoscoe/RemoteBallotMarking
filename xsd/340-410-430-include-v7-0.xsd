@@ -94,37 +94,51 @@
 			<xs:any namespace="##other" minOccurs="0" maxOccurs="unbounded"/>
 		</xs:sequence>
 	</xs:complexType>
+	<xs:complexType name="WriteInCandidateStructure">
+		<xs:sequence>
+			<xs:element name="Name" type="xs:token" minOccurs="0"/>
+			<xs:element name="WriteInIdentifier" minOccurs="0">
+				<xs:complexType>
+					<xs:attribute name="IdNumber" type="xs:NMTOKEN" use="required"/>
+				</xs:complexType>
+			</xs:element>
+			<xs:element name="Selected" type="xs:boolean" minOccurs="0"/>
+		</xs:sequence>
+	</xs:complexType>
 	<xs:element name="BallotChoices">
 		<xs:complexType>
 			<xs:choice>
-				<xs:choice maxOccurs="unbounded">
-					<xs:element ref="Candidate"/>
-					<xs:element name="Affiliation">
-						<xs:complexType>
-							<xs:complexContent>
-								<xs:extension base="AffiliationStructure">
-									<xs:sequence>
-										<xs:element ref="CandidateIdentifier" minOccurs="0" maxOccurs="unbounded"/>
-									</xs:sequence>
-								</xs:extension>
-							</xs:complexContent>
-						</xs:complexType>
-					</xs:element>
-				</xs:choice>
+				<xs:sequence>
+					<xs:choice maxOccurs="unbounded">
+						<xs:element ref="Candidate"/>
+						<xs:element name="Affiliation">
+							<xs:complexType>
+								<xs:complexContent>
+									<xs:extension base="AffiliationStructure">
+										<xs:sequence>
+											<xs:element ref="CandidateIdentifier" minOccurs="0" maxOccurs="unbounded"/>
+										</xs:sequence>
+									</xs:extension>
+								</xs:complexContent>
+							</xs:complexType>
+						</xs:element>
+					</xs:choice>
+					<xs:element name="WriteInCandidate" type="WriteInCandidateStructure" minOccurs="0" maxOccurs="unbounded"/>
+				</xs:sequence>
 				<xs:element ref="ReferendumOptionIdentifier" maxOccurs="unbounded"/>
-				<xs:element name="WriteInCandidate" minOccurs="0" maxOccurs="unbounded">
-					<xs:complexType>
-						<xs:sequence>
-							<xs:element name="Name" type="xs:token"/>
-							<xs:element name="Selected" type="xs:boolean" minOccurs="0"/>
-						</xs:sequence>
-					</xs:complexType>
-				</xs:element>
+				<xs:element name="WriteInCandidate" type="WriteInCandidateStructure" minOccurs="0" maxOccurs="unbounded"/>
 			</xs:choice>
 			<xs:attribute name="Contested" type="YesNoType" use="optional"/>
 			<xs:attribute name="Partisan" type="xs:token" use="optional"/>
 		</xs:complexType>
 	</xs:element>
+	<xs:complexType name="LayoutHintStructure">
+		<xs:simpleContent>
+			<xs:extension base="xs:token">
+				<xs:attribute name="Target" type="xs:token" use="required"/>
+			</xs:extension>
+		</xs:simpleContent>
+	</xs:complexType>
 	<xs:complexType name="ContestType">
 		<xs:sequence>
 			<xs:element ref="ContestIdentifier"/>
@@ -160,6 +174,11 @@
 			</xs:element>
 			<xs:element ref="BallotChoices"/>
 			<xs:element name="Messages" type="MessagesStructure" minOccurs="0" maxOccurs="unbounded"/>
+			<xs:choice minOccurs="0" maxOccurs="unbounded">
+				<xs:element name="KeepIntact" type="LayoutHintStructure"/>
+				<xs:element name="OverflowLeader" type="LayoutHintStructure"/>
+				<xs:element name="OverflowTrailer" type="LayoutHintStructure"/>
+			</xs:choice>
 			<xs:any namespace="##other" minOccurs="0" maxOccurs="unbounded"/>
 		</xs:sequence>
 		<xs:attribute name="DisplayOrder" type="xs:positiveInteger" use="optional"/>

@@ -956,10 +956,15 @@ The names "OASIS", "Election Markup Language (EML)" are trademarks of OASIS, the
 	</xs:complexType>
 	<xs:complexType name="ContestIdentifierStructure">
 		<xs:sequence>
-			<xs:element name="ContestName" type="xs:token" minOccurs="0">
+			<xs:element name="ContestName" minOccurs="0">
 				<xs:annotation>
-					<xs:documentation>The official name of the contest</xs:documentation>
+					<xs:documentation>The official name of the contest. Text content may include XHTML elements used by the ballot form.</xs:documentation>
 				</xs:annotation>
+				<xs:complexType mixed="true">
+					<xs:sequence>
+						<xs:any namespace="##other" processContents="lax" minOccurs="0" maxOccurs="unbounded"/>
+					</xs:sequence>
+				</xs:complexType>
 			</xs:element>
 		</xs:sequence>
 		<xs:attributeGroup ref="DisplayIdMand"/>

@@ -36,7 +36,7 @@
                <exData contentType="text/html"/>
             </value>
             <calculate>
-               <script contentType="application/x-javascript">this.resolveNodes("BallotChoices[*].Candidate[*]").length
+               <script contentType="application/x-javascript">this.rawValue = this.resolveNodes("BallotChoices[*].Candidate[*]").length;
 
 </script>
             </calculate>
@@ -137,7 +137,7 @@
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionRaceCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("RaceCode").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("RaceCode").rawValue;
 
 </script>
                      </calculate>
@@ -156,7 +156,7 @@
                      <para vAlign="middle"/>
                      <bind match="dataRef" ref="$.SelectionCode"/>
                      <calculate>
-                        <script contentType="application/x-javascript">this.resolveNode("Code").rawValue;
+                        <script contentType="application/x-javascript">this.rawValue = this.resolveNode("Code").rawValue;
 
 </script>
                      </calculate>
@@ -270,7 +270,7 @@ if(currentRank &lt; this.resolveNodes("BallotChoices.*.Selections[*]").length+1)
 } else {
 	retVal = "No more ranks";
 }
-retVal;
+this.rawValue = retVal;
 </script>
                </calculate>
             </field>
@@ -304,7 +304,7 @@ retVal;
                         <para vAlign="middle"/>
                         <bind match="dataRef" ref="$.SelectionRaceCode"/>
                         <calculate>
-                           <script contentType="application/x-javascript">this.resolveNode("RaceCode").rawValue;
+                           <script contentType="application/x-javascript">this.rawValue = this.resolveNode("RaceCode").rawValue;
 
 </script>
                         </calculate>
@@ -323,7 +323,7 @@ retVal;
                         <para vAlign="middle"/>
                         <bind match="dataRef" ref="$.SelectionCode"/>
                         <calculate>
-                           <script contentType="application/x-javascript">this.resolveNode("Code").rawValue;
+                           <script contentType="application/x-javascript">this.rawValue = this.resolveNode("Code").rawValue;
 
 </script>
                         </calculate>

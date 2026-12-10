@@ -36,7 +36,7 @@
                <exData contentType="text/html"/>
             </value>
             <calculate>
-               <script contentType="application/x-javascript">this.resolveNodes("BallotChoices.rcvTable.CandidateChoices.#subform[*]").length-1
+               <script contentType="application/x-javascript">this.rawValue = this.resolveNodes("BallotChoices.rcvTable.CandidateChoices.#subform[*]").length - 1;
 
 </script>
             </calculate>
@@ -119,7 +119,7 @@
                      <color value="192,192,192"/>
                   </fill>
                </border>
-               <bind match="dataRef" ref="$.Contest[*].HowToVote.[Exists($) and not Exists(Messages)]"/>
+               <bind match="dataRef" ref="$.Contest[*].HowToVote.[Exists($) and not Exists(../Messages)]"/>
                <keep intact="contentArea" next="contentArea"/>
                <?templateDesigner expand 1?></subform>
             <?templateDesigner EditByExpression true?>
@@ -419,7 +419,7 @@ var obj = {
 "vMinSelected": {"value": 0},
 "vMaxSelected": {"value": 1},
 "nodes": this.resolveNodes("CandidateChoices.#subform[*]." + fieldName + "[*]"),
-"resolveNode": this.resolveNode("rcvTable").resolveNode
+"resolveNode": function() { return null; }
 };	
 if(!(typeof allowOvervotes !== 'undefined' &amp;&amp; allowOvervotes.value === "yes")){
 	SelectionManager.makeExclusive(obj);
@@ -595,7 +595,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.somExpression;
 if (xfa.event.target.className == "field") {
 SelectionManager.mostRecentlyCheckedSOM = xfa.event.target.somExpression;
 // this IS the old value, after this event fires, it will have changed.
-SelectionManager.previouslyCheckedValue = xfa.event.target.rawValue;
+SelectionManager.rememberPreviousValue(xfa.event.target);
 }
 </script>
                </event>
@@ -613,7 +613,7 @@ SelectionManager.mostRecentlyCheckedSOM = this.somExpression;
 if (xfa.event.target.className == "field") {
 SelectionManager.mostRecentlyCheckedSOM = xfa.event.target.somExpression;
 // this IS the old value, after this event fires, it will have changed.
-SelectionManager.previouslyCheckedValue = xfa.event.target.rawValue;
+SelectionManager.rememberPreviousValue(xfa.event.target);
 }
 </script>
                </event>
@@ -631,7 +631,6 @@ SelectionManager.mostRecentlyCheckedSOM = this.somExpression;
 if (xfa.event.target.className == "field") {
 SelectionManager.mostRecentlyCheckedSOM = xfa.event.target.somExpression;
 // this IS the old value, after this event fires, it will have changed.
-SelectionManager.previouslyCheckedValue = xfa.event.target.rawValue;
 }
 </script>
                </event>

@@ -21,9 +21,6 @@ var oVersionInfo = {
 };
 
 var mostRecentlyCheckedSOM = "";
-// for RCV, we can't just clear the value, it would remove the previous rank for 
-// that contest option, if any, so record the old value, in case we need to reset it
-var previouslyCheckedValue = "";
 
 /**
  * setMinAndMax -- call this from subform initialize to set the minimum and maximum 
@@ -40,8 +37,48 @@ function setMinAndMax(vSubform, vMin, vMax) {
 	if (vSubform.variables.nodes.namedItem("vMaxSelected") == null)
 		vSubform.variables.nodes.append(xfa.form.createNode("integer", "vMaxSelected"));
 
-	vSubform.vMinSelected.value = vMin;
-	vSubform.vMaxSelected.value = vMax;
+	var minValue = parseInt(vMin, 10);
+	var maxValue = parseInt(vMax, 10);
+	if (isNaN(minValue))
+		minValue = 0;
+	if (isNaN(maxValue))
+		maxValue = 0;
+	vSubform.vMinSelected.value = minValue;
+	vSubform.vMaxSelected.value = maxValue;
+}
+
+function fieldVariable(vField, name, typeName) {
+	if (vField.variables.nodes.namedItem(name) == null)
+		vField.variables.nodes.append(xfa.form.createNode(typeName, name));
+	return vField.variables.nodes.namedItem(name);
+}
+
+/**
+ * Remember the value on the field being edited. The first mouseDown or enter
+ * wins, so a later change event cannot store the value it just wrote.
+ */
+function rememberPreviousValue(vField) {
+	if (vField == null || vField.className != "field" || vField.variables == null)
+		return;
+	var marker = fieldVariable(vField, "vHasPrevious", "integer");
+	if (marker.value == 1)
+		return;
+	var stored = fieldVariable(vField, "vPreviousValue", "text");
+	stored.value = vField.rawValue == null ? "" : String(vField.rawValue);
+	marker.value = 1;
+}
+
+function takePreviousValue(vField) {
+	if (vField == null || vField.variables == null || vField.variables.nodes == null)
+		return null;
+	var marker = vField.variables.nodes.namedItem("vHasPrevious");
+	if (marker == null || marker.value != 1)
+		return null;
+	var stored = vField.variables.nodes.namedItem("vPreviousValue");
+	marker.value = 0;
+	if (stored == null || stored.value == null)
+		return "";
+	return String(stored.value);
 }
 
 /**
@@ -98,30 +135,72 @@ function isSelected(vContainer) {
  * 
  * @param vContainer - the field/subform... to empty
  */
+function nullField(vField) {
+	if (vField.dataNode != null)
+		vField.dataNode.isNull = true;
+	else
+		vField.rawValue = null;
+}
+
 function clearContainer(vContainer) {
 	switch (vContainer.className) {
 		case "field":
-                  if(vContainer.ui.oneOfChild.className !== "checkButton")                  
-                        break;
+			var uiName = "";
+			if (vContainer.ui != null &amp;&amp; vContainer.ui.oneOfChild != null)
+				uiName = vContainer.ui.oneOfChild.className;
+			if (uiName == "checkButton") {
+				var previous = takePreviousValue(vContainer);
+				if (previous != null &amp;&amp; previous !== "") {
+					vContainer.rawValue = previous;
+					break;
+				}
+			}
+			nullField(vContainer);
+			break;
 		case "exclGroup":
-			// for RCV, need to revert to old rank
-                  if(previouslyCheckedValue){
-				vContainer.rawValue = previouslyCheckedValue;
-                  } else {
-                        // The most reliable way to set a field/exclusion group to null
-                        // is to set the dataNode to null.
-                        // ... but if the binding is set to "none" there will not be a dataNode
-                        if (vContainer.dataNode != null)
-      				vContainer.dataNode.isNull = true;
-      			else
-      				vContainer.rawValue = null;
-                  }
+			nullField(vContainer);
 			break;
 		case "area":
 		case "subform":
 		case "subformSet":
 			for (var i = 0; i &lt; vContainer.nodes.length; i++)
 				clearContainer(vContainer.nodes.item(i));
+	}
+}
+
+function selectedCount(containers) {
+	var count = 0;
+	for (var i = 0; i &lt; containers.length; i++) {
+		if (isSelected(containers[i]))
+			count++;
+	}
+	return count;
+}
+
+function dropUnselected(containers) {
+	var kept = new Array();
+	for (var i = 0; i &lt; containers.length; i++) {
+		if (isSelected(containers[i]))
+			kept[kept.length] = containers[i];
+	}
+	return kept;
+}
+
+function clearDownToMax(containers, maxSelected) {
+	var attempts = containers.length + 1;
+	while (containers.length &gt; maxSelected &amp;&amp; attempts &gt; 0) {
+		attempts--;
+		var last = containers.length - 1;
+		clearContainer(containers[last]);
+		if (isSelected(containers[last])) {
+			var stuck = containers[last];
+			for (var s = last; s &gt; 0; s--)
+				containers[s] = containers[s - 1];
+			containers[0] = stuck;
+		}
+		else {
+			containers.length = last;
+		}
 	}
 }
 
@@ -178,42 +257,46 @@ function makeExclusive(vSubform) {
 			vSelectedContainers[vSelectedContainers.length] = vChild;
 		}
 	}
-	var vNumSelectedContainers = vSelectedContainers.length;
-	//only do the check if we have exceeded our limit
-	if (vNumSelectedContainers &gt; vSubform.vMaxSelected.value) {
-		// Now that we have the list of selected containers, we need to make sure 
-		// that the number selected is in the specified range.
-		for (var j = 0; j &lt; vNumSelectedContainers; j++) {
-			// try to find the most recently selected container
-			// we must uncheck it (since we can't keep it from being)
-			// checked in the first place
-			if (vSelectedContainers.length &gt; 1 &amp;&amp;
-				vSelectedContainers[j].somExpression == mostRecentlyCheckedSOM
-			) {
+	var maxSelected = parseInt(vSubform.vMaxSelected.value, 10);
+	if (isNaN(maxSelected))
+		maxSelected = 0;
+	if (vSelectedContainers.length &gt; maxSelected) {
+		var clearedNewest = false;
+		for (var j = 0; j &lt; vSelectedContainers.length; j++) {
+			if (vSelectedContainers[j].somExpression == mostRecentlyCheckedSOM) {
 				xfa.host.messageBox("Please uncheck your previous choice before making a new choice. This helps make sure you only change your vote when you mean to change it.", "Too many selections", 3);
-				// clear the most recently selected container				
 				clearContainer(vSelectedContainers[j]);
 				mostRecentlyCheckedSOM = "";
-				//we can stop iterating at this point
+				clearedNewest = true;
 				break;
 			}
 		}
+		vSelectedContainers = dropUnselected(vSelectedContainers);
+		if (vSelectedContainers.length &gt; maxSelected) {
+			xfa.host.messageBox("Too many choices were marked. The extra choices were cleared so the contest stays within its maximum.", "Too many selections", 3);
+			clearDownToMax(vSelectedContainers, maxSelected);
+			mostRecentlyCheckedSOM = "";
+		}
+		if (!clearedNewest)
+			mostRecentlyCheckedSOM = "";
 	}
-	else {
-		// If the user has selected less than the maximum, make everything mandatory
-		// This way the form won't submit until they've selected the maximum number of entries
-		// If we want to be less strict about undervotes, we can change this to &lt; vSubform.vMinSelected
-		var vMandatory = vSelectedContainers.length &lt; vSubform.vMaxSelected.value;
-		setMandatory(vSubform, vMandatory);
+	var minSelected = parseInt(vSubform.vMinSelected.value, 10);
+	if (isNaN(minSelected))
+		minSelected = 0;
+	var vMandatory = selectedCount(vSelectedContainers) &lt; minSelected;
+	setMandatory(vSubform, vMandatory);
+	var vHelper = null;
+	try {
+		vHelper = vSubform.resolveNode("UndervoteHelper");
+	} catch (helperError) {
+		vHelper = null;
 	}
-	vMandatory = vSelectedContainers.length &lt; vSubform.vMaxSelected.value;
-	var vHelper = vSubform.resolveNode("UndervoteHelper");
-	if (vMandatory) {
-		//populate the non-obtrusive undervote notification
-		vHelper.rawValue = "You can choose " + (vSubform.vMaxSelected.value - vSelectedContainers.length) + " more.";
-	}
-	else {
-		vHelper.rawValue = " ";
+	if (vHelper != null) {
+		var remaining = maxSelected - selectedCount(vSelectedContainers);
+		if (remaining &gt; 0)
+			vHelper.rawValue = "You can choose " + remaining + " more.";
+		else
+			vHelper.rawValue = " ";
 	}
 }
 
